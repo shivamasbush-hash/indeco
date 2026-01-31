@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - INDIAN ECONOMIC STRUCTURE)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - INDIAN ECONOMIC STRUCTURE",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Which sector of the Indian Economy contributes the highest percentage to the Gross Value Added (GVA) currently?",
+                    options: [
+                        { id: "1", text: "Primary Sector" },
+                        { id: "2", text: "Secondary Sector" },
+                        { id: "3", text: "Tertiary Sector" },
+                        { id: "4", text: "Manufacturing Sector" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Tertiary (Services) sector is the largest contributor to India's GVA, accounting for over 50% of the economy. While the Primary sector (Agriculture) employs the most people, the Services sector drives the value generation, including IT, banking, and hospitality."
+                },
+                {
+                    id: 2,
+                    question: "The 'NITI' in NITI Aayog stands for:",
+                    options: [
+                        { id: "1", text: "National Institute for Transforming India" },
+                        { id: "2", text: "National Institution for Transforming India" },
+                        { id: "3", text: "New Initiative for Transforming India" },
+                        { id: "4", text: "National Initiative for Technical India" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "NITI Aayog stands for 'National Institution for Transforming India.' It was formed on January 1, 2015, replacing the Planning Commission. It acts as the premier policy 'Think Tank' of the Government of India, fostering cooperative federalism."
+                },
+                {
+                    id: 3,
+                    question: "The Industrial Policy Resolution of 1956 is often called the:",
+                    options: [
+                        { id: "1", text: "Magna Carta of Indian Rights" },
+                        { id: "2", text: "Economic Constitution of India" },
+                        { id: "3", text: "Blueprint of Liberalization" },
+                        { id: "4", text: "Gandhian Plan" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Industrial Policy Resolution (IPR) of 1956 laid the foundation for the 'socialist pattern of society.' It is famously known as the 'Economic Constitution of India' because it clearly classified industries into three schedules (A, B, and C), giving the public sector a dominant role."
+                },
+                {
+                    id: 4,
+                    question: "Which of the following defines a 'Mixed Economy'?",
+                    options: [
+                        { id: "1", text: "Co-existence of rich and poor." },
+                        { id: "2", text: "Co-existence of public and private sectors." },
+                        { id: "3", text: "Co-existence of exports and imports." },
+                        { id: "4", text: "Co-existence of agriculture and industry." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Mixed Economy is a system that combines aspects of both capitalism and socialism. It features the co-existence of the public sector (government-owned) and the private sector, working together for economic development. India adopted this model post-independence."
+                },
+                {
+                    id: 5,
+                    question: "In which year was the 'New Economic Policy' (LPG Model) introduced in India?",
+                    options: [
+                        { id: "1", text: "1985" },
+                        { id: "2", text: "1991" },
+                        { id: "3", text: "1995" },
+                        { id: "4", text: "2000" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The New Economic Policy was launched in July 1991 under the leadership of P.V. Narasimha Rao and Dr. Manmohan Singh. It introduced Liberalization, Privatization, and Globalization (LPG) to rescue India from a severe Balance of Payments crisis."
+                },
+                {
+                    id: 6,
+                    question: "Who is known as the 'Father of the Green Revolution' in India?",
+                    options: [
+                        { id: "1", text: "Norman Borlaug" },
+                        { id: "2", text: "Verghese Kurien" },
+                        { id: "3", text: "M.S. Swaminathan" },
+                        { id: "4", text: "P.C. Mahalanobis" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "M.S. Swaminathan is recognized as the Father of the Green Revolution in India for his leadership in introducing high-yielding varieties of wheat and rice in the 1960s. Norman Borlaug is the father of the Green Revolution globally."
+                },
+                {
+                    id: 7,
+                    question: "As per the revised MSME classification (2020), a 'Micro' enterprise is defined as having:",
+                    options: [
+                        { id: "1", text: "Investment up to ₹1 Cr and Turnover up to ₹5 Cr." },
+                        { id: "2", text: "Investment up to ₹10 Cr and Turnover up to ₹50 Cr." },
+                        { id: "3", text: "Investment up to ₹50 Cr and Turnover up to ₹250 Cr." },
+                        { id: "4", text: "Investment up to ₹25 Lakhs only." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Under the revised definition (effective July 1, 2020), a Micro enterprise is one where the investment in Plant and Machinery or Equipment does not exceed ₹1 Crore and turnover does not exceed ₹5 Crore. This definition applies to both manufacturing and service sectors."
+                },
+                {
+                    id: 8,
+                    question: "Which agency is responsible for calculating National Income in India?",
+                    options: [
+                        { id: "1", text: "Reserve Bank of India (RBI)" },
+                        { id: "2", text: "NITI Aayog" },
+                        { id: "3", text: "National Statistical Office (NSO)" },
+                        { id: "4", text: "Ministry of Finance" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The National Statistical Office (NSO), under the Ministry of Statistics and Programme Implementation (MoSPI), is responsible for estimating National Income. Previously, this was done by the Central Statistics Office (CSO), which has now been merged into NSO."
+                },
+                {
+                    id: 9,
+                    question: "Disguised Unemployment is a characteristic feature of which sector in India?",
+                    options: [
+                        { id: "1", text: "IT Sector" },
+                        { id: "2", text: "Agriculture" },
+                        { id: "3", text: "Banking" },
+                        { id: "4", text: "Automobile Industry" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Disguised unemployment occurs when more people are employed in a job than are actually required. In Indian agriculture, entire families work on small plots of land; if some were removed, total output would not decrease. This implies their marginal productivity is zero."
+                },
+                {
+                    id: 10,
+                    question: "Match the Five-Year Plans with their primary focus:\n\nList I (Plan)\nA. First Plan\nB. Second Plan\nC. Fifth Plan\nD. Twelfth Plan\n\nList II (Focus)\nI. Rapid Industrialization (Heavy Industries)\nII. Removal of Poverty (Garibi Hatao)\nIII. Agriculture and Irrigation\nIV. Faster, Sustainable and More Inclusive Growth",
+                    options: [
+                        { id: "1", text: "A-III, B-I, C-II, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-III, B-IV, C-I, D-II" },
+                        { id: "4", text: "A-II, B-I, C-IV, D-III" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The First Plan (1951-56) focused on Agriculture (Harrod-Domar Model). The Second Plan (1956-61) focused on Heavy Industry (Mahalanobis Model). The Fifth Plan (1974-79) introduced 'Garibi Hatao'. The Twelfth Plan (2012-17) aimed for 'Faster, Sustainable and More Inclusive Growth.'"
+                },
+                {
+                    id: 11,
+                    question: "Arrange the following events in the evolution of the Indian Economy in chronological order:\nA. Nationalization of 14 Major Banks\nB. Establishment of Planning Commission\nC. Introduction of GST\nD. Abolition of MRTP Act",
+                    options: [
+                        { id: "1", text: "B, A, D, C" },
+                        { id: "2", text: "B, A, C, D" },
+                        { id: "3", text: "A, B, D, C" },
+                        { id: "4", text: "B, D, A, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Establishment of Planning Commission: 1950. Nationalization of 14 Banks: 1969. Abolition of MRTP Act: 2002 (replaced by Competition Act), though the process started in 1991. Introduction of GST: 2017. Correct Order: B, A, D, C."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: The structural change in the Indian economy has followed the traditional development path of Agriculture -> Industry -> Services.\nStatement II: India experienced a 'skip' where it moved directly from an agrarian economy to a service-led economy, bypassing a strong manufacturing phase.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "The traditional Kuznets growth path is Agri -> Industry -> Services. India is unique (idiosyncratic growth) because its manufacturing sector stagnated relative to the boom in services. India jumped from an agriculture-dominated economy to a service-dominated one without fully maturing its industrial sector."
+                },
+                {
+                    id: 13,
+                    question: "Match the Color Revolution with its associated product:\n\nList I (Revolution)\nA. Blue Revolution\nB. White Revolution\nC. Yellow Revolution\nD. Golden Revolution\n\nList II (Product)\nI. Milk\nII. Fish\nIII. Oilseeds\nIV. Horticulture/Honey",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-IV, B-II, C-I, D-III" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Blue Revolution relates to Fish/Aquaculture. White Revolution (Operation Flood) relates to Milk. Yellow Revolution relates to Oilseeds production. Golden Revolution relates to Horticulture (Fruits/Vegetables) and Honey."
+                },
+                {
+                    id: 14,
+                    question: "Identify the correct composition of the 'Governing Council' of NITI Aayog:",
+                    options: [
+                        { id: "1", text: "Prime Minister, all Chief Ministers, and Lt. Governors of UTs." },
+                        { id: "2", text: "Prime Minister and Union Cabinet Ministers only." },
+                        { id: "3", text: "Prime Minister, RBI Governor, and Finance Minister." },
+                        { id: "4", text: "Prime Minister and Chief Ministers of BJP-ruled states only." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "NITI Aayog emphasizes 'Cooperative Federalism.' Its Governing Council comprises the Prime Minister (Chairperson), Chief Ministers of all States, and Lieutenant Governors of Union Territories. This ensures states have a direct say in policy planning."
+                },
+                {
+                    id: 15,
+                    question: "Statement I: Maharatna CPSEs have greater financial autonomy than Navratna CPSEs.\nStatement II: To be eligible for Maharatna status, a company must first be a Miniratna.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct; Maharatnas can invest up to ₹5,000 Cr (or 15% of net worth) without government approval, while Navratnas have a lower limit (₹1,000 Cr). Statement II is incorrect; to be a Maharatna, a firm must first have Navratna status, not just Miniratna status."
+                },
+                {
+                    id: 16,
+                    question: "Which Committee was constituted to estimate poverty in India based on Per Capita Consumption Expenditure using a new methodology in 2009?",
+                    options: [
+                        { id: "1", text: "Lakdawala Committee" },
+                        { id: "2", text: "Suresh Tendulkar Committee" },
+                        { id: "3", text: "C. Rangarajan Committee" },
+                        { id: "4", text: "Y.K. Alagh Committee" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Suresh Tendulkar Committee (2009) moved away from the calorie-based anchor to a broader basket of consumption goods (including health and education). It was followed by the Rangarajan Committee in 2012-14 to review the methodology again."
+                },
+                {
+                    id: 17,
+                    question: "Match the Financial Institution with its year of establishment:\n\nList I (Institution)\nA. IFCI\nB. IDBI\nC. NABARD\nD. SIDBI\n\nList II (Year)\nI. 1990\nII. 1982\nIII. 1964\nIV. 1948",
+                    options: [
+                        { id: "1", text: "A-IV, B-III, C-II, D-I" },
+                        { id: "2", text: "A-IV, B-II, C-III, D-I" },
+                        { id: "3", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Industrial Finance Corporation of India (IFCI) was the first DFI, set up in 1948. IDBI was set up in 1964. NABARD (Agriculture) was established in 1982. SIDBI (Small Industries) was established in 1990."
+                },
+                {
+                    id: 18,
+                    question: "The 'Demographic Dividend' refers to a rise in economic growth due to:",
+                    options: [
+                        { id: "1", text: "An increase in the total population." },
+                        { id: "2", text: "An increase in the share of the working-age population (15-64 years)." },
+                        { id: "3", text: "A decrease in the birth rate only." },
+                        { id: "4", text: "An increase in the elderly population." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Demographic Dividend occurs when the proportion of working-age population is higher than the dependent population (children and elderly). This low dependency ratio boosts savings and labor supply, potentially accelerating economic growth if jobs are created."
+                },
+                {
+                    id: 19,
+                    question: "Statement I: The hallmark of the 1991 Industrial Policy was the abolition of industrial licensing for all industries except a short negative list.\nStatement II: The policy also removed the upper limit on foreign equity participation in many sectors.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both statements are correct. The 1991 policy ('Derogation of Control') abolished the 'License Raj' for all but 18 (now 5) hazardous/strategic industries. It also opened the door for FDI, removing the strict 40% equity cap under FERA for many sectors."
+                },
+                {
+                    id: 20,
+                    question: "Which of the following is NOT a feature of the 'Pradhan Mantri Jan Dhan Yojana' (PMJDY)?",
+                    options: [
+                        { id: "1", text: "Zero Balance Savings Account." },
+                        { id: "2", text: "Overdraft facility up to ₹10,000." },
+                        { id: "3", text: "Guaranteed monthly pension of ₹3,000." },
+                        { id: "4", text: "RuPay Debit Card with accident insurance." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "PMJDY focuses on financial inclusion (Bank accounts, Overdraft, Insurance). The guaranteed monthly pension of ₹3,000 is a feature of the Pradhan Mantri Shram Yogi Maan-dhan (PM-SYM), not PMJDY."
+                },
+                {
+                    id: 21,
+                    question: "Match the reform measure with the sector:\n\nList I (Reform)\nA. Insolvency and Bankruptcy Code (IBC)\nB. RERA\nC. GST\nD. e-NAM\n\nList II (Sector)\nI. Taxation\nII. Banking/Corporate\nIII. Agriculture\nIV. Real Estate",
+                    options: [
+                        { id: "1", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-IV, B-III, C-II, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "IBC addresses bad loans/insolvency (Banking/Corporate). RERA regulates the Real Estate sector. GST is an Indirect Tax reform. e-NAM (National Agriculture Market) is an online trading platform for agricultural commodities."
+                },
+                {
+                    id: 22,
+                    question: "'Inclusive Growth' as an objective was explicitly emphasized for the first time in the:",
+                    options: [
+                        { id: "1", text: "Ninth Five Year Plan" },
+                        { id: "2", text: "Tenth Five Year Plan" },
+                        { id: "3", text: "Eleventh Five Year Plan" },
+                        { id: "4", text: "Eighth Five Year Plan" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Eleventh Five Year Plan (2007-2012) explicitly titled its theme as 'Towards Faster and More Inclusive Growth.' The Twelfth Plan extended this to 'Faster, Sustainable and More Inclusive Growth.'"
+                },
+                {
+                    id: 23,
+                    question: "Statement I: Import Substitution was a key strategy of India's foreign trade policy before 1991.\nStatement II: Import Substitution implies encouraging domestic production to replace foreign imports.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "India followed an inward-looking strategy called Import Substitution Industrialization (ISI) from 1950 to 1991 to protect domestic infant industries from foreign competition. This involved high tariffs and quotas."
+                },
+                {
+                    id: 24,
+                    question: "Identify the correct definition of 'Navratna' status criteria:",
+                    options: [
+                        { id: "1", text: "Must have a net profit of ₹5,000 Cr." },
+                        { id: "2", text: "Must score 60 out of 100 on six performance indicators." },
+                        { id: "3", text: "Must be a Miniratna Category-I and score 60 out of 100 on six performance indicators." },
+                        { id: "4", text: "Must be listed on international stock exchanges." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "To be a Navratna, a CPSE must first be a Miniratna Category-I. Additionally, it must score at least 60 out of 100 on a composite score based on six efficiency parameters (like Net Profit to Net Worth, PBDIT to Capital Employed, etc.)."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): The agricultural sector's share in India's GDP has steadily declined over the decades, yet it remains the largest employer.\nReason (R): The secondary and tertiary sectors have failed to generate sufficient employment opportunities relative to their value addition growth.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "This explains the phenomenon of 'Jobless Growth.' While Industry and Services have grown in value (reducing Agri's share in GDP), they haven't absorbed the surplus labor from agriculture (structural transformation failed in employment terms), leaving a vast population still dependent on farming (high employment share)."
+                },
+                {
+                    id: 26,
+                    question: "Assertion (A): The 1991 Economic Crisis was primarily a crisis of the Fiscal Deficit.\nReason (R): The immediate trigger was the Gulf War, which raised oil prices and dried up remittances, leading to a depletion of Forex reserves.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Both are correct facts, but R is not the explanation of A. The crisis was a Balance of Payments (BoP) crisis (External sector), though high Fiscal Deficit (Internal sector) was a root cause. The Gulf War was the trigger for the BoP crisis, not an explanation for why the crisis is labeled a fiscal crisis."
+                },
+                {
+                    id: 27,
+                    question: "Case Study: A manufacturing firm has an investment in Plant and Machinery of ₹45 Crores and an Annual Turnover of ₹200 Crores. Under the 2020 MSME Definition, this firm is classified as:",
+                    options: [
+                        { id: "1", text: "Micro Enterprise" },
+                        { id: "2", text: "Small Enterprise" },
+                        { id: "3", text: "Medium Enterprise" },
+                        { id: "4", text: "Large Enterprise" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Micro: Invest < ₹1 Cr, Turnover < ₹5 Cr. Small: Invest < ₹10 Cr, Turnover < ₹50 Cr. Medium: Invest < ₹50 Cr, Turnover < ₹250 Cr. Since Investment (₹45 Cr) is < ₹50 Cr AND Turnover (₹200 Cr) is < ₹250 Cr, it falls under Medium."
+                },
+                {
+                    id: 28,
+                    question: "Assertion (A): India's current account balance has largely been in deficit since independence.\nReason (R): India imports high-value items like crude oil, gold, and electronics, while its merchandise exports have not kept pace.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "India structurally runs a Trade Deficit (and consequently a Current Account Deficit, though services surplus helps). This is explained by R: the inelastic demand for imports (Oil, Gold) significantly outweighs the growth of merchandise exports, leading to a persistent deficit."
+                },
+                {
+                    id: 29,
+                    question: "Which of the following best explains 'Jobless Growth' in the Indian context?",
+                    options: [
+                        { id: "1", text: "GDP growth driven by labor-intensive industries." },
+                        { id: "2", text: "GDP growth driven by technology and capital-intensive sectors without a commensurate rise in employment." },
+                        { id: "3", text: "High inflation eroding the value of wages." },
+                        { id: "4", text: "Growth in the agricultural sector only." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Jobless growth refers to a situation where the economy expands (GDP rises), but unemployment remains high or employment growth is stagnant. In India, growth was led by services (IT/Finance) and capital-intensive manufacturing, which require fewer, high-skilled workers, leaving the low-skilled masses behind."
+                },
+                {
+                    id: 30,
+                    question: "Assertion (A): The implementation of GST is considered a major structural reform in India's federal finance.\nReason (R): It has removed the cascading effect of taxes ('tax on tax') and created a unified common national market.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "GST subsumed multiple central and state taxes (Excise, VAT, Entry tax, etc.). By allowing input tax credit across the chain, it eliminated cascading taxes. This structural unification of the tax base validates why it is considered a major reform (A)."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
